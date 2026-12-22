@@ -38,6 +38,7 @@
       linuxSpecific.has(id) || linux.has(track.id) && !portable.has(id) ? "Linux / POSIX" : "Portable model";
     return {
       id, track, kind, title, brief, followup, anchor, link, type, minutes, platform,
+      answer: systemsAnswers[id],
       level: advanced.has(id) ? "Advanced" : level,
       provenance: provenance === "reported" ? "Adapted from a candidate report" :
         provenance === "contributed" ? "Adapted from a contributed interview prompt" :
@@ -104,7 +105,10 @@
 
   function renderBank() {
     const [path, track, kind, level, time, platform] = filters.map((id) => $(id).value);
-    const scope = questions.filter((q) => path === "all" || (path === "core" ? q.core : q.track.roles.includes(path)));
+    const active = filters.slice(1).filter((id) => $(id).value !== "all").length;
+    $("more-filters").querySelector("summary").textContent = active ? `More filters (${active} active)` : "More filters";
+    const scope = questions.filter((q) => path === "all" || (path === "core" ? q.core :
+      path === "worked" ? Boolean(q.answer) : q.track.roles.includes(path)));
     const terms = $("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const shown = scope.filter((q) =>
       (track === "all" || q.track.id === track) && (kind === "all" || q.kind === kind) &&
@@ -117,6 +121,9 @@
       const link = node("a", q.title, { href: `#${q.id}` });
       if (q === current) link.setAttribute("aria-current", "location");
       link.append(node("small", `${q.type} · ${q.level} · ${q.minutes} min${done(q) ? " · Complete" : ""}`));
+      if (path !== "core" && path !== "worked") {
+        link.append(node("span", q.answer ? "Worked answer" : "Practice prompt", { class: "lesson-badge" }));
+      }
       item.append(link);
       return item;
     });
@@ -127,7 +134,7 @@
     const element = section("Predict and step through");
     const variant = node("select", undefined, { id: "trace-variant" });
     lab.variants.forEach((entry, index) => variant.append(node("option", entry.name, { value: index })));
-    const timeline = node("ol", undefined, { class: "timeline", "aria-label": "Trace timeline" });
+    const timeline = node("ol", undefined, { class: "flow", "aria-label": "Trace timeline" });
     const stage = node("div", undefined, { class: "stage", "aria-live": "polite", "aria-atomic": "true" });
     const controls = node("div", undefined, { class: "controls" });
     const full = node("details");
@@ -166,10 +173,45 @@
     return element;
   }
 
-  function buildReview(q) {
-    const element = section("Answer and self-score");
+  function buildAnswer([approach, example, variant, flow, code], followup) {
+    const element = section("One worked answer");
+    element.append(node("p", approach));
+    if (flow) {
+      const diagram = node("ol", undefined, { class: "flow", "aria-label": "Solution flow" });
+      for (const step of flow) {
+        if (Array.isArray(step)) {
+          const outcomes = node("li", "Possible outcomes", { class: "outcomes" });
+          outcomes.append(...step.map((outcome) => node("span", outcome)));
+          diagram.append(outcomes);
+        } else {
+          diagram.append(node("li", step));
+        }
+      }
+      element.append(diagram);
+    }
+    element.append(node("h4", "Walk through an example"), node("p", example));
+    if (code) {
+      const block = node("pre");
+      block.append(node("code", code));
+      element.append(block);
+    }
+    element.append(node("h4", "When the constraint changes"));
+    if (followup) element.append(node("p", followup, { class: "constraint" }));
+    element.append(node("p", variant));
+    return element;
+  }
+
+  function buildReview(q, answer) {
+    const element = section(mode === "learn" ? "Self-check" : "Answer review");
     const lab = systemsLabs[q.id];
-    if (lab) lab.walkthrough.forEach((text) => element.append(node("p", text)));
+    if (answer) element.append(answer);
+    if (lab) {
+      const details = node("details");
+      details.append(node("summary", "More implementation detail"), ...lab.walkthrough.map((text) => node("p", text)));
+      element.append(details);
+    }
+    if (!q.answer) element.append(node("p", "A full worked answer hasn't been written for this prompt yet.", { class: "section-note" }));
+    element.append(node("h4", "What a strong answer covers"));
     element.append(node("p", q.anchor, { class: "stage" }));
     const checks = {
       design: ["I scoped the requirements and stated non-goals.", "I named the interfaces and owners, and stated the invariants.", "I covered overload, failure, and the resource budget.", "I justified a tradeoff and described how to test or measure it."],
@@ -234,7 +276,8 @@
     const followup = node("details");
     followup.append(node("summary", "Reveal changed constraint"), node("p", q.followup));
     const lab = systemsLabs[q.id];
-    const review = buildReview(q);
+    const answer = q.answer ? buildAnswer(q.answer, mode === "learn" ? q.followup : null) : null;
+    const review = buildReview(q, mode === "learn" ? null : answer);
     review.hidden = mode !== "learn";
 
     if (mode !== "learn") {
@@ -279,14 +322,20 @@
       lesson.append(controls, status, followup);
       if (interactive) lesson.append(interactive);
     } else {
-      if (mode === "learn") followup.open = true;
-      lesson.append(followup);
+      if (mode === "learn" && answer) {
+        lesson.append(answer);
+      } else {
+        followup.open = mode === "learn";
+        lesson.append(followup);
+      }
       if (lab) lesson.append(renderLab(lab));
       if (mode === "practice") {
-        const reveal = button("Reveal answer and rubric", () => {
+        const label = answer ? "answer and rubric" : "rubric";
+        const reveal = button(`Reveal ${label}`, () => {
           reveal.setAttribute("aria-expanded", String(review.hidden));
           review.hidden = !review.hidden;
-          reveal.textContent = review.hidden ? "Reveal answer and rubric" : "Hide answer and rubric";
+          reveal.textContent = `${review.hidden ? "Reveal" : "Hide"} ${label}`;
+          if (!review.hidden) followup.open = true;
         }, { "aria-expanded": "false", "aria-controls": "review" });
         lesson.append(reveal);
       }
@@ -302,6 +351,7 @@
       renderBank();
     }, { "aria-pressed": String(done(q)) });
     controls.append(complete);
+    controls.append(node("a", "Back to question bank", { href: "#question-bank" }));
     lesson.append(controls);
     if (focus) {
       heading.focus({ preventScroll: true });
@@ -321,9 +371,14 @@
 
   for (const track of systemsCatalog) $("track").append(node("option", track.name, { value: track.id }));
   for (const id of filters) $(id).addEventListener("change", renderBank);
+  $("clear-filters").addEventListener("click", () => {
+    for (const id of filters.slice(1)) $(id).value = "all";
+    $("search").value = "";
+    renderBank();
+  });
   $("search").addEventListener("input", renderBank);
-  $("question-list").addEventListener("click", (event) => {
-    const link = event.target.closest("a");
+  $("main").addEventListener("click", (event) => {
+    const link = event.target.closest("#question-list a, .hero a");
     if (link?.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       $("lesson-title").focus({ preventScroll: true });

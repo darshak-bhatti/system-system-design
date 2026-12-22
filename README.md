@@ -2,8 +2,12 @@
 
 A standalone interview-prep site for OS, runtime, and systems engineering. The
 question bank covers design, mechanism traces, coding, and debugging across
-12 tracks. Core 30 is the starting path; role paths are stricter subsets of
-the same bank, not separate copies of the questions.
+12 tracks. Start in Learn mode with one worked answer for every Core 30
+question plus 20 additional questions. The **Worked lessons** path collects
+all 50; the other 100 prompts still have scoring guidance but no worked
+solution. Diagrams, pseudocode, and replayable traces illustrate selected
+lessons. Practice notes and timed mocks are optional. Choose **More filters**
+to narrow a study path by track, round, level, time, or platform.
 
 ## Open or host
 
@@ -36,8 +40,12 @@ Keep titles unique; they are used for shareable links and local progress keys.
 The first two questions in each track plus the six named in `extraCore` form
 Core 30, so append new questions unless intentionally changing that path.
 Place related variants in the changed constraint rather than counting them as
-new questions. When adding a full walkthrough to `labs.js`, give it at least
-two replayable scenarios and check that the text trace agrees with every step.
+new questions. Add a worked lesson to `answers.js` under the question's link
+slug: explain a defensible approach, work through a concrete example, and
+answer the changed constraint. Use a diagram or pseudocode where it makes the
+mechanism easier to follow. A nested array in a diagram groups alternative
+outcomes rather than sequential steps. Give interactive traces in `labs.js` at least two
+replayable scenarios and check that the text trace agrees with every step.
 Prefer portable contracts; name the platform when relying on Linux, POSIX, or
 RTOS behavior. For example, Linux `epoll` and PSI are not portable APIs;
 macOS/BSD `kqueue` and Windows I/O completion ports have different contracts.
