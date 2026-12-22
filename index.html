@@ -9,6 +9,7 @@
   <script defer src="catalog.js"></script>
   <script defer src="labs.js"></script>
   <script defer src="answers.js"></script>
+  <script defer src="readings.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -16,12 +17,16 @@
   <header class="masthead">
     <a href="index.html" class="brand">Systems Design <strong>150</strong></a>
     <a href="#question-bank">Question bank</a>
+    <select id="theme" aria-label="Color theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="system">System</option>
+    </select>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="headline">
       <h1 id="headline">Learn systems design</h1>
       <p class="lede">50 worked lessons and 100 practice prompts on operating systems, runtimes, and infrastructure.</p>
-      <a class="primary" href="#low-overhead-linux-host-telemetry">Start with Linux host telemetry &rarr;</a>
     </section>
     <noscript><p class="notice">Enable JavaScript to explore the catalog and run interactive lessons. This site does not require an account.</p></noscript>
     <div class="workspace" id="question-bank">
