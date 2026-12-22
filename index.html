@@ -8,37 +8,29 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
   <script defer src="labs.js"></script>
+  <script defer src="answers.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
-    <a href="./" class="brand">Systems Design <strong>150</strong></a>
+    <a href="index.html" class="brand">Systems Design <strong>150</strong></a>
     <a href="#question-bank">Question bank</a>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="headline">
-      <div>
-        <p class="eyebrow">OS &middot; Runtime &middot; Systems engineering</p>
-        <h1 id="headline">Design from the machine up.</h1>
-        <p class="lede">Practice the systems interviews that ask what happens inside a host: who owns state, what blocks, what survives a crash, and what you measure next.</p>
-        <a class="primary" href="#question-bank">Explore Core 30</a>
-      </div>
-      <aside class="featured">
-        <p class="eyebrow">Featured system design</p>
-        <h2>Linux host telemetry</h2>
-        <p>Keep the data you need when the host is already under load.</p>
-        <a href="#low-overhead-linux-host-telemetry">Open the interactive lesson &rarr;</a>
-      </aside>
+      <h1 id="headline">Learn systems design</h1>
+      <p class="lede">50 worked lessons and 100 practice prompts on operating systems, runtimes, and infrastructure.</p>
+      <a class="primary" href="#low-overhead-linux-host-telemetry">Start with Linux host telemetry &rarr;</a>
     </section>
     <noscript><p class="notice">Enable JavaScript to explore the catalog and run interactive lessons. This site does not require an account.</p></noscript>
     <div class="workspace" id="question-bank">
       <section class="bank" aria-labelledby="bank-heading">
-        <p class="eyebrow">Study paths</p>
         <h2 id="bank-heading">Question bank</h2>
-        <label for="path">Path</label>
+        <label for="path">Study path</label>
         <select id="path">
-          <option value="core">Core 30</option>
+          <option value="core">Core 30 &middot; Start here</option>
+          <option value="worked">All 50 worked lessons</option>
           <option value="all">All 150</option>
           <option value="os">Kernel / OS</option>
           <option value="runtime">Platform / runtime</option>
@@ -49,7 +41,9 @@
         </select>
         <label for="search">Find a question</label>
         <input id="search" type="search" placeholder="Try telemetry or page fault">
-        <div class="filters">
+        <details id="more-filters">
+          <summary>More filters</summary>
+          <div class="filters">
           <div><label for="track">Track</label><select id="track"><option value="all">All tracks</option></select></div>
           <div><label for="kind">Round</label><select id="kind">
             <option value="all">All rounds</option><option value="design">Design</option><option value="trace">Trace</option><option value="code">Coding</option><option value="debug">Debugging</option>
@@ -63,7 +57,9 @@
           <div><label for="platform">Platform</label><select id="platform">
             <option value="all">All platforms</option><option value="Linux / POSIX">Linux / POSIX</option><option value="Portable model">Portable model</option><option value="Embedded / RTOS">Embedded / RTOS</option>
           </select></div>
-        </div>
+          </div>
+          <button type="button" id="clear-filters">Clear filters</button>
+        </details>
         <p id="results" class="muted" role="status"></p>
         <ol id="question-list" class="question-list"></ol>
       </section>
