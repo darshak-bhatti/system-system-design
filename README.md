@@ -2,9 +2,12 @@
 
 A standalone interview-prep site for OS, runtime, and systems engineering. The
 question bank covers design, mechanism traces, coding, and debugging across
-12 tracks. Start in Learn mode with one worked answer for every Core 30
+12 tracks. In Learn mode, every question includes a short **Context**
+paragraph explaining its terminology and goal. Start with one worked answer for every Core 30
 question plus 20 additional questions. The **Worked lessons** path collects
-all 50; the other 100 prompts still have scoring guidance but no worked
+all 50. Each opens with a full lesson; expand **Cheat sheet** for the short
+interview answer. Practice and timed mocks hide both until review.
+The other 100 prompts still have scoring guidance but no worked
 solution. Diagrams, pseudocode, and replayable traces illustrate selected
 lessons. Practice notes and timed mocks are optional. Choose **More filters**
 to narrow a study path by track, round, level, time, or platform.
@@ -45,8 +48,14 @@ Keep titles unique; they are used for shareable links and local progress keys.
 The first two questions in each track plus the six named in `extraCore` form
 Core 30, so append new questions unless intentionally changing that path.
 Place related variants in the changed constraint rather than counting them as
-new questions. Add a worked lesson to `answers.js` under the question's link
-slug. Map the same slug in `readings.js` to the relevant book chapter or
+new questions. Add a paragraph in `primers.js` under the question's slug
+that explains the terms and task without giving away the answer.
+Add the concise cheat sheet to `answers.js` and the full
+lesson to the relevant `lessons-*.js` file under the same question slug.
+Each lesson is a list of sections: a title followed by paragraphs or
+`{ code: "..." }` blocks. The diagram follows the first section, the answer's
+pseudocode follows the second, and the final section addresses the changed
+constraint. Map the same slug in `readings.js` to the relevant book chapter or
 documentation section. Explain a defensible approach, work through a concrete example, and
 answer the changed constraint. Use a diagram or pseudocode where it makes the
 mechanism easier to follow. A nested array in a diagram groups alternative

@@ -183,31 +183,47 @@
     return element;
   }
 
-  function buildAnswer([approach, example, variant, flow, code], followup) {
-    const element = section("One worked answer");
-    element.append(node("p", approach));
-    if (flow) {
-      const diagram = node("ol", undefined, { class: "flow", "aria-label": "Solution flow" });
-      for (const step of flow) {
-        if (Array.isArray(step)) {
-          const outcomes = node("li", "Possible outcomes", { class: "outcomes" });
-          outcomes.append(...step.map((outcome) => node("span", outcome)));
-          diagram.append(outcomes);
-        } else {
-          diagram.append(node("li", step));
-        }
+  function buildDiagram(flow) {
+    const diagram = node("ol", undefined, { class: "flow", "aria-label": "Solution flow" });
+    for (const step of flow) {
+      if (Array.isArray(step)) {
+        const outcomes = node("li", "Possible outcomes", { class: "outcomes" });
+        outcomes.append(...step.map((outcome) => node("span", outcome)));
+        diagram.append(outcomes);
+      } else {
+        diagram.append(node("li", step));
       }
-      element.append(diagram);
     }
-    element.append(node("h4", "Walk through an example"), node("p", example));
-    if (code) {
-      const block = node("pre");
-      block.append(node("code", code));
-      element.append(block);
-    }
-    element.append(node("h4", "When the constraint changes"));
-    if (followup) element.append(node("p", followup, { class: "constraint" }));
-    element.append(node("p", variant));
+    return diagram;
+  }
+
+  function pseudocode(code) {
+    const block = node("pre", undefined, { "aria-label": "Pseudocode" });
+    block.append(node("code", code));
+    return block;
+  }
+
+  function buildAnswer(q) {
+    const [approach, example, variant, flow, code] = q.answer;
+    const chapters = systemsLessons[q.id];
+    const element = node("div", undefined, { class: "guide" });
+    const recap = node("details", undefined, { class: "cheat-sheet" });
+    recap.append(node("summary", "Cheat sheet"), node("p", approach),
+      node("strong", "Example"), node("p", example),
+      node("strong", q.followup), node("p", variant));
+    element.append(recap);
+    chapters.forEach(([title, ...blocks], index) => {
+      const chapter = section(title);
+      if (index === chapters.length - 1 && mode === "learn") {
+        chapter.append(node("p", q.followup, { class: "constraint" }));
+      }
+      for (const block of blocks) {
+        chapter.append(typeof block === "string" ? node("p", block) : pseudocode(block.code));
+      }
+      if (index === 0 && flow) chapter.append(buildDiagram(flow));
+      if (index === 1 && code) chapter.append(pseudocode(code));
+      element.append(chapter);
+    });
     return element;
   }
 
@@ -283,14 +299,19 @@
       node("p", q.track.name, { class: "eyebrow" }),
       heading,
       node("p", `${q.type} · ${q.level} · ${q.minutes} min · ${q.platform} · ${q.provenance}`, { class: "muted" }),
-      prompt,
-      toolbar
+      prompt
     );
+    if (mode === "learn") {
+      const primer = node("p", undefined, { class: "primer" });
+      primer.append(node("strong", "Context: "), systemsPrimers[q.id]);
+      lesson.append(primer);
+    }
+    lesson.append(toolbar);
 
     const followup = node("details");
     followup.append(node("summary", "Reveal changed constraint"), node("p", q.followup));
     const lab = systemsLabs[q.id];
-    const answer = q.answer ? buildAnswer(q.answer, mode === "learn" ? q.followup : null) : null;
+    const answer = q.answer ? buildAnswer(q) : null;
     const review = buildReview(q, mode === "learn" ? null : answer);
     review.hidden = mode !== "learn";
 
@@ -300,6 +321,8 @@
       notes.addEventListener("input", () => write(`notes:${q.id}`, notes.value));
       lesson.append(node("label", "Your notes (saved on this device)", { for: "notes" }), notes);
     }
+    const interactive = lab ? renderLab(lab) : null;
+    if (interactive) interactive.hidden = mode !== "learn";
     if (mode === "mock") {
       const controls = node("div", undefined, { class: "controls" });
       const clock = node("span", `${q.minutes}:00 remaining`, { role: "timer", "aria-label": "Time remaining" });
@@ -330,11 +353,8 @@
         status.textContent = "Mock finished. Review your answer below.";
         status.hidden = false;
       });
-      const interactive = lab ? renderLab(lab) : null;
-      if (interactive) interactive.hidden = true;
       controls.append(start, finishButton, clock);
       lesson.append(controls, status, followup);
-      if (interactive) lesson.append(interactive);
     } else {
       if (mode === "learn" && answer) {
         lesson.append(answer);
@@ -342,12 +362,12 @@
         followup.open = mode === "learn";
         lesson.append(followup);
       }
-      if (lab) lesson.append(renderLab(lab));
       if (mode === "practice") {
         const label = answer ? "answer and rubric" : "rubric";
         const reveal = button(`Reveal ${label}`, () => {
           reveal.setAttribute("aria-expanded", String(review.hidden));
           review.hidden = !review.hidden;
+          if (interactive) interactive.hidden = review.hidden;
           reveal.textContent = `${review.hidden ? "Reveal" : "Hide"} ${label}`;
           if (!review.hidden) followup.open = true;
         }, { "aria-expanded": "false", "aria-controls": "review" });
@@ -355,6 +375,7 @@
       }
     }
     review.id = "review";
+    if (interactive) lesson.append(interactive);
     lesson.append(review, addSources(q));
     const controls = node("div", undefined, { class: "controls" });
     const complete = button(done(q) ? "Completed" : "Mark complete", () => {
