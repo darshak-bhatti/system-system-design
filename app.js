@@ -55,6 +55,10 @@
   let mode = "learn";
   let timer;
   const memory = new Map();
+  const nextQuestion = button("Next question →", () => {
+    history.pushState(null, "", `#${nextQuestion.dataset.target}`);
+    navigate(false, true);
+  }, { class: "next-question" });
 
   function node(tag, text, attrs = {}) {
     const element = document.createElement(tag);
@@ -77,7 +81,7 @@
 
   function reportStorage() {
     const notice = $("storage-notice");
-    notice.textContent = "Browser storage is unavailable. Notes and progress will last only until you leave this page.";
+    notice.textContent = "Browser storage is unavailable. Notes, progress and theme changes will last only until you leave this page.";
     notice.hidden = false;
   }
 
@@ -115,6 +119,12 @@
       (level === "all" || q.level === level) && (time === "all" || q.minutes <= Number(time)) &&
       (platform === "all" || q.platform === platform) &&
       terms.every((term) => `${q.title} ${q.track.name} ${q.brief} ${q.anchor}`.toLowerCase().includes(term)));
+    const position = shown.indexOf(current);
+    const next = shown[position + 1] ?? shown[0];
+    nextQuestion.disabled = !next || next === current;
+    nextQuestion.dataset.target = next?.id ?? "";
+    nextQuestion.title = nextQuestion.disabled ? "No other matching questions" : next.title;
+    nextQuestion.textContent = position > 0 && position === shown.length - 1 ? "First question ↻" : "Next question →";
     $("results").textContent = `${shown.length} of ${scope.length} questions · ${scope.filter(done).length} complete`;
     const items = shown.map((q) => {
       const item = node("li");
@@ -238,9 +248,9 @@
 
   function addSources(q) {
     const element = section("Sources and context");
-    const sources = [[q.track.source[0], q.track.source[1]], ...(systemsLabs[q.id]?.references ?? [])];
+    const sources = [systemsReadings.get(q.id) ?? q.track.source, ...(systemsLabs[q.id]?.references ?? [])];
     const list = node("ul");
-    if (q.link) sources.unshift([q.provenance === "Adapted from a candidate report" ? "Public candidate report (anecdotal)" : "Related external coding exercise", q.link]);
+    if (q.link) sources.push([q.provenance === "Adapted from a candidate report" ? "Public candidate report (anecdotal)" : "Related external coding exercise", q.link]);
     for (const [title, url] of sources) {
       const item = node("li");
       item.append(node("a", title, { href: url }));
@@ -265,12 +275,16 @@
         $(modeButtonId(value)).focus();
       }, { id: modeButtonId(value), "aria-pressed": String(mode === value) }));
     }
+    const prompt = node("div", undefined, { class: "prompt" });
+    prompt.append(node("p", "The question", { class: "eyebrow" }), node("p", q.brief));
+    const toolbar = node("div", undefined, { class: "lesson-toolbar" });
+    toolbar.append(modes, nextQuestion);
     lesson.replaceChildren(
       node("p", q.track.name, { class: "eyebrow" }),
       heading,
       node("p", `${q.type} · ${q.level} · ${q.minutes} min · ${q.platform} · ${q.provenance}`, { class: "muted" }),
-      modes,
-      node("p", q.brief)
+      prompt,
+      toolbar
     );
 
     const followup = node("details");
@@ -359,15 +373,23 @@
     }
   }
 
-  function navigate(initial = false) {
+  function navigate(initial = false, keepMode = false) {
     const selected = byId.get(location.hash.slice(1));
     if (!initial && !selected && location.hash) return;
     const question = selected ?? featured;
-    if (question !== current) mode = "learn";
+    if (question !== current && !keepMode) mode = "learn";
     current = question;
     renderBank();
     renderLesson(Boolean(selected));
   }
+
+  const theme = $("theme");
+  theme.value = read("theme") || "light";
+  document.documentElement.dataset.theme = theme.value;
+  theme.addEventListener("change", () => {
+    document.documentElement.dataset.theme = theme.value;
+    write("theme", theme.value);
+  });
 
   for (const track of systemsCatalog) $("track").append(node("option", track.name, { value: track.id }));
   for (const id of filters) $(id).addEventListener("change", renderBank);
@@ -377,8 +399,8 @@
     renderBank();
   });
   $("search").addEventListener("input", renderBank);
-  $("main").addEventListener("click", (event) => {
-    const link = event.target.closest("#question-list a, .hero a");
+  $("question-list").addEventListener("click", (event) => {
+    const link = event.target.closest("a");
     if (link?.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       $("lesson-title").focus({ preventScroll: true });

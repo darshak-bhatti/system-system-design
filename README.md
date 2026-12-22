@@ -8,8 +8,13 @@ all 50; the other 100 prompts still have scoring guidance but no worked
 solution. Diagrams, pseudocode, and replayable traces illustrate selected
 lessons. Practice notes and timed mocks are optional. Choose **More filters**
 to narrow a study path by track, round, level, time, or platform.
+**Next question** skips ahead within those results without marking the prompt
+complete or changing study mode. At the end, **First question** starts the list again.
 
 ## Open or host
+
+The site starts in **Light** mode. Choose **Dark** or **System** in the header
+to switch themes or follow your device. Your choice is saved in this browser.
 
 Open `index.html` directly in a modern browser or serve the repository root as
 static files. For example:
@@ -41,7 +46,8 @@ The first two questions in each track plus the six named in `extraCore` form
 Core 30, so append new questions unless intentionally changing that path.
 Place related variants in the changed constraint rather than counting them as
 new questions. Add a worked lesson to `answers.js` under the question's link
-slug: explain a defensible approach, work through a concrete example, and
+slug. Map the same slug in `readings.js` to the relevant book chapter or
+documentation section. Explain a defensible approach, work through a concrete example, and
 answer the changed constraint. Use a diagram or pseudocode where it makes the
 mechanism easier to follow. A nested array in a diagram groups alternative
 outcomes rather than sequential steps. Give interactive traces in `labs.js` at least two
